@@ -1,5 +1,11 @@
 env: "local" # local, dev, prod
-storage_path: "./storage/storage.db" # path to db file
+storage_path: "./storage/storage.db" # path to sqlite db file
+pgsql_params:
+  user: "postgres"
+  password: "postgres"
+  host: "localhost"
+  port: "5432"
+  database: "mydb"
 http_sever:
   address: "localhost:8088"
   timeout: 4s # get\send request timeout

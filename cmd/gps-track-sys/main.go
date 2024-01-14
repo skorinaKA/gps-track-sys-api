@@ -8,7 +8,7 @@ import (
 	mwLogger "gps-track-sys-api/internal/http-server/middleware/logger"
 	"gps-track-sys-api/internal/lib/logger/handlers/slogpretty"
 	"gps-track-sys-api/internal/lib/logger/sl"
-	"gps-track-sys-api/internal/storage/sqlite"
+	"gps-track-sys-api/internal/storage/pgsql"
 	"log"
 	"log/slog"
 	"net/http"
@@ -39,12 +39,23 @@ func main() {
 	logger.Debug("Debug messages enabled")
 
 	// Init storage : sqlite
-	storage, err := sqlite.New(cfg.StoragePath)
+	//storage, err := sqlite.New(cfg.StoragePath)
+	//if err != nil {
+	//	logger.Error("Failed to init storage", sl.Err(err))
+	//	os.Exit(1)
+	//}
+	//_ = storage // kostyl
+
+	// Init storage: pgsql
+	storage, err := pgsql.New(cfg.PgSqlParams.FormatDSN())
 	if err != nil {
 		logger.Error("Failed to init storage", sl.Err(err))
 		os.Exit(1)
 	}
-	_ = storage // kostyl
+
+	logger.Info("Successfully connected to db with ", slog.String("dbConnectionParams", cfg.PgSqlParams.FormatDSN()))
+
+	_ = storage // Avoid NOT USED exception
 
 	// Init router : chi, chi render
 	router := chi.NewRouter()
