@@ -2,6 +2,7 @@ package pgsql
 
 import (
 	"database/sql"
+	// "encoding/json"
 	"fmt"
 
 	_ "github.com/lib/pq"
@@ -9,6 +10,13 @@ import (
 
 type Storage struct {
 	db *sql.DB
+}
+
+type Device struct {
+	Id          string
+	Name        string
+	Description string
+	Coordinate  []RequestCoordinates
 }
 
 type RequestCoordinates struct {
@@ -21,8 +29,23 @@ type RequestCoordinates struct {
 	Timestamp string `json:"timestamp"`
 }
 
+type User struct {
+	Id       int
+	Login    string
+	Password string
+	Role     int
+	Phone    string
+	Email    string
+	Name     string
+}
+
 func New(connectionStr string) (*Storage, error) {
 	const funcName = "storage.pgsql.New"
+
+	// psqlconn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable", "localhost", 5433, "postgres", "postgres", "mydb")
+	// _ = psqlconn
+
+	fmt.Println(connectionStr)
 
 	db, err := sql.Open("postgres", connectionStr)
 
@@ -30,8 +53,74 @@ func New(connectionStr string) (*Storage, error) {
 		return nil, fmt.Errorf("%s: %w", funcName, err)
 	}
 
+	fmt.Println("ALL OK")
+
 	// TODO: add migrations here
 	// or not...
+
+	stmt, err := db.Prepare(`
+	CREATE TABLE IF NOT EXISTS Roles (
+		id SERIAL PRIMARY KEY,
+		role TEXT NOT NULL
+	);
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	stmt1, err := db.Prepare(`
+	CREATE TABLE IF NOT EXISTS Users (
+		id SERIAL PRIMARY KEY,
+		login TEXT NOT NULL,
+		password TEXT NOT NULL,
+		role_id INTEGER,
+		FOREIGN KEY (role_id) REFERENCES Roles(id)
+	);
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt1.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	stmt2, err := db.Prepare(`
+	CREATE TABLE IF NOT EXISTS Devices (
+		id uuid PRIMARY KEY,
+		name TEXT NOT NULL,
+		description TEXT NOT NULL
+	);
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt2.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	stmt3, err := db.Prepare(`
+	CREATE TABLE IF NOT EXISTS PositionData (
+		id SERIAL PRIMARY KEY,
+		latitude DOUBLE PRECISION NOT NULL,
+		longitude DOUBLE PRECISION NOT NULL,
+		timestamp TEXT NOT NULL,
+		device_id uuid,
+		FOREIGN KEY (device_id) REFERENCES Devices(id)
+	);
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt3.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
 
 	return &Storage{db: db}, nil
 }
@@ -52,6 +141,85 @@ func (s *Storage) AddDevice(name string, description string, newuuid string) err
 	// if err != nil {
 	// 	return fmt.Errorf("%s: %w", funcName, err)
 	// }
+
+	return nil
+}
+
+func (s *Storage) GetDevice(name *[]Device) error {
+	const funcName = "storage.pgsql.GetDevice"
+
+	rows, err := s.db.Query("Select * from Devices")
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
+	defer rows.Close()
+
+	devices := []Device{}
+
+	d := Device{}
+
+	for rows.Next() {
+		err := rows.Scan(&d.Id, &d.Name, &d.Description)
+		if err != nil {
+			fmt.Println(err)
+		}
+		fmt.Println(d.Id, d.Name, d.Description)
+
+		rows, err := s.db.Query("SELECT * FROM positiondata WHERE device_id=$1 ORDER BY id DESC LIMIT 5", d.Id)
+		if err != nil {
+			return fmt.Errorf("%s: %w", funcName, err)
+		}
+		defer rows.Close()
+		coordinates := []RequestCoordinates{}
+		coordinate := RequestCoordinates{}
+		for rows.Next() {
+			err := rows.Scan(&coordinate.Id, &coordinate.Coordinates.Latitude, &coordinate.Coordinates.Longitude, &coordinate.Timestamp, &coordinate.DeviceID)
+			if err != nil {
+				fmt.Println("YES COORDINATES")
+				fmt.Println(err)
+			}
+			coordinates = append(coordinates, coordinate)
+			// fmt.Println(coordinate.DeviceID, coordinate.Coordinates.Latitude, )
+		}
+		d.Coordinate = coordinates
+
+		devices = append(devices, d)
+	}
+	*name = devices
+
+	// for _, p := range rows{
+	//     fmt.Println(d.id, d.name, d.description)
+	// }
+
+	// _, err = stmt.Exec(name, description)
+	// if err != nil {
+	// 	return fmt.Errorf("%s: %w", funcName, err)
+	// }
+
+	return nil
+}
+
+func (s *Storage) GetUsers(name *[]User) error {
+	const funcName = "storage.pgsql.GetUsers"
+
+	rows, err := s.db.Query("Select * from Users")
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
+	defer rows.Close()
+
+	users := []User{}
+	user := User{}
+
+	for rows.Next() {
+		err := rows.Scan(&user.Id, &user.Login, &user.Password, &user.Role, &user.Phone, &user.Email, &user.Name)
+		if err != nil {
+			fmt.Println(err)
+		}
+		fmt.Println(user.Id, user.Login, user.Password, user.Role, user.Phone, user.Email, user.Name)
+		users = append(users, user)
+	}
+	*name = users
 
 	return nil
 }
