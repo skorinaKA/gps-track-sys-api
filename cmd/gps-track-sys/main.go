@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 	"gps-track-sys-api/internal/config"
 	mwLogger "gps-track-sys-api/internal/http-server/middleware/logger"
 	"gps-track-sys-api/internal/lib/logger/handlers/slogpretty"
@@ -13,6 +11,9 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 
 func main() {
 
-	err := os.Setenv("CONFIG_PATH", "./config/local.yaml")
+	err := os.Setenv("CONFIG_PATH", "../../config/local.yaml")
 	if err != nil {
 		log.Fatal("Can't set CONFIG_PATH")
 	} // Local config path
@@ -74,6 +75,14 @@ func main() {
 
 	router.Get("/bye", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Goodbye World!"))
+	})
+
+	router.Get("/add/device", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("Test pgsql!"))
+		err := storage.AddDevice("Device1", "Test", "adffef2f-b51c-4ade-9360-478efcb7fb0f")
+		if err != nil {
+			logger.Error(err.Error())
+		}
 	})
 
 	// Run server
