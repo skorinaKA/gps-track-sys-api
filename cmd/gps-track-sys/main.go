@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"gps-track-sys-api/internal/config"
 	mwLogger "gps-track-sys-api/internal/http-server/middleware/logger"
@@ -11,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -20,6 +22,10 @@ const (
 	envLocal = "local"
 	envDev   = "dev"
 	envProd  = "prod"
+)
+
+var (
+	get string
 )
 
 func main() {
@@ -80,6 +86,26 @@ func main() {
 	router.Get("/add/device", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Test pgsql!"))
 		err := storage.AddDevice("Device1", "Test", "adffef2f-b51c-4ade-9360-478efcb7fb0f")
+		if err != nil {
+			logger.Error(err.Error())
+		}
+	})
+
+	router.Post("/add/coordinate", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("TESTING")
+		var t pgsql.RequestCoordinates
+		log.Println(r.Body)
+		err := json.NewDecoder(r.Body).Decode(&t)
+		if err != nil {
+			panic(err)
+		}
+		log.Println(t.DeviceID)
+		log.Println(t.Coordinates.Latitude)
+		log.Println(t.Coordinates.Longitude)
+		fmt.Println(time.Now().String())
+		w.Write([]byte("Add new coordinaate: " + t.DeviceID))
+		get = time.Now().String()
+		storage.AddCoordinate(t, get)
 		if err != nil {
 			logger.Error(err.Error())
 		}
