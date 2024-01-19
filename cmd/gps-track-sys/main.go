@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"gps-track-sys-api/internal/config"
@@ -27,6 +28,19 @@ const (
 var (
 	get string
 )
+
+// type Coordinate struct {
+// 	Latitude  float32
+// 	Longitude float32
+// }
+
+// type RequestCoordinates struct {
+// 	DeviceID    string `json:"device_id"`
+// 	Coordinates struct {
+// 		Latitude  float64 `json:"latitude"`
+// 		Longitude float64 `json:"longitude"`
+// 	} `json:"coordinates"`
+// }
 
 func main() {
 
@@ -91,6 +105,28 @@ func main() {
 		}
 	})
 
+	router.Get("/get/device", func(w http.ResponseWriter, r *http.Request) {
+		// w.Write([]byte("get/device!\n"))
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		var b bytes.Buffer
+		var t []pgsql.Device
+		err := storage.GetDevice(&t)
+		fmt.Println(t)
+		if err != nil {
+			logger.Error(err.Error())
+		}
+		if err != nil {
+			panic(err)
+		}
+		enc := json.NewEncoder(&b)
+		err1 := enc.Encode(t)
+		if err1 != nil {
+			logger.Error(err1.Error())
+		}
+
+		w.Write([]byte(b.Bytes()))
+	})
+
 	router.Post("/add/coordinate", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("TESTING")
 		var t pgsql.RequestCoordinates
@@ -109,6 +145,26 @@ func main() {
 		if err != nil {
 			logger.Error(err.Error())
 		}
+	})
+
+	router.Get("/get/users", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		var b bytes.Buffer
+		var t []pgsql.User
+		err := storage.GetUsers(&t)
+		fmt.Println(t)
+		if err != nil {
+			logger.Error(err.Error())
+		}
+		if err != nil {
+			panic(err)
+		}
+		enc := json.NewEncoder(&b)
+		err1 := enc.Encode(t)
+		if err1 != nil {
+			logger.Error(err1.Error())
+		}
+		w.Write([]byte(b.Bytes()))
 	})
 
 	// Run server
