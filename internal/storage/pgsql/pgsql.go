@@ -78,7 +78,10 @@ func New(connectionStr string) (*Storage, error) {
 		login TEXT NOT NULL,
 		password TEXT NOT NULL,
 		role_id INTEGER,
-		FOREIGN KEY (role_id) REFERENCES Roles(id)
+		FOREIGN KEY (role_id) REFERENCES Roles(id),
+		phone NUMERIC(11),
+		email TEXT,
+		name TEXT
 	);
 	`)
 	if err != nil {
