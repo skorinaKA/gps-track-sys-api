@@ -39,6 +39,10 @@ type User struct {
 	Name     string
 }
 
+type DeleteRequest struct {
+	Id 		int
+}
+
 func New(connectionStr string) (*Storage, error) {
 	const funcName = "storage.pgsql.New"
 
@@ -262,6 +266,55 @@ func (s *Storage) AddCoordinate(reqcoord RequestCoordinates, timestamp string) e
 		fmt.Println("OOOOPS ADDING NEW DEVICE")
 		s.AddDevice("name", "description", reqcoord.DeviceID)
 	}
+
+	return nil
+}
+
+func (s *Storage) DeleteUser(id int) error {
+	const funcName = "storage.pgsql.DeleteUser"
+	fmt.Println(funcName)
+
+	stmt, err := s.db.Exec("DELETE FROM Users WHERE id=$1", id)
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	fmt.Println(stmt.LastInsertId())
+	fmt.Println(stmt.RowsAffected())
+
+	return nil
+}
+
+func (s *Storage) DeleteDevice(id int) error {
+	const funcName = "storage.pgsql.DeleteDevice"
+	fmt.Println(funcName)
+
+	stmt, err := s.db.Exec("DELETE FROM Devices WHERE id=$1", id)
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	fmt.Println(stmt.LastInsertId())
+	fmt.Println(stmt.RowsAffected())
+
+	return nil
+}
+
+func (s *Storage) AddUser(user User) error {
+	const funcName = "storage.pgsql.AddUser"
+	fmt.Println(funcName)
+
+	stmt, err := s.db.Exec("INSERT INTO Users(login, password, phone, email, name) VALUES ($1, $2, $3, $4, $5)", user.Login, user.Password, user.Phone, user.Email, user.Name)
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
+	fmt.Println(stmt.LastInsertId())
+	fmt.Println(stmt.RowsAffected())
+
+	// _, err = stmt.Exec(name, description)
+	// if err != nil {
+	// 	return fmt.Errorf("%s: %w", funcName, err)
+	// }
 
 	return nil
 }

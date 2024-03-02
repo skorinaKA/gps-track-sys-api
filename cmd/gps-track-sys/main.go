@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"time"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -167,6 +168,55 @@ func main() {
 		w.Write([]byte(b.Bytes()))
 	})
 
+	router.Post("/add/user", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		var t pgsql.User
+		log.Println(r.Body)
+		err := json.NewDecoder(r.Body).Decode(&t)
+		if err != nil {
+			panic(err)
+		}
+		log.Println(t.Login)
+		log.Println(t.Name)
+		fmt.Println(time.Now().String())
+		w.Write([]byte("Add new user: " + t.Login))
+		get = time.Now().String()
+		storage.AddUser(t)
+		if err != nil {
+			logger.Error(err.Error())
+		}
+	})
+
+	router.Post("/delete/user", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		var t pgsql.DeleteRequest
+		log.Println(r.Body)
+		err := json.NewDecoder(r.Body).Decode(&t)
+		if err != nil {
+			panic(err)
+		}
+		w.Write([]byte("Delete User: " + strconv.Itoa(t.Id)))
+		storage.DeleteUser(t.Id)
+		if err != nil {
+			logger.Error(err.Error())
+		}
+	})
+
+
+	router.Post("/delete/device", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		var t pgsql.DeleteRequest
+		log.Println(r.Body)
+		err := json.NewDecoder(r.Body).Decode(&t)
+		if err != nil {
+			panic(err)
+		}
+		w.Write([]byte("Delete Device: " + strconv.Itoa(t.Id)))
+		storage.DeleteDevice(t.Id)
+		if err != nil {
+			logger.Error(err.Error())
+		}
+	})
 	// Run server
 
 	logger.Info("Starting server at ", slog.String("addr", cfg.Address))
