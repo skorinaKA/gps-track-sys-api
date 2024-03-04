@@ -2,7 +2,6 @@ package pgsql
 
 import (
 	"database/sql"
-	// "encoding/json"
 	"fmt"
 
 	_ "github.com/lib/pq"
@@ -39,8 +38,12 @@ type User struct {
 	Name     string
 }
 
-type DeleteRequest struct {
-	Id 		int
+type DeleteUserRequest struct {
+	Id int
+}
+
+type DeleteDeviceRequest struct {
+	Id string
 }
 
 func New(connectionStr string) (*Storage, error) {
@@ -285,7 +288,7 @@ func (s *Storage) DeleteUser(id int) error {
 	return nil
 }
 
-func (s *Storage) DeleteDevice(id int) error {
+func (s *Storage) DeleteDevice(id string) error {
 	const funcName = "storage.pgsql.DeleteDevice"
 	fmt.Println(funcName)
 
@@ -315,6 +318,17 @@ func (s *Storage) AddUser(user User) error {
 	// if err != nil {
 	// 	return fmt.Errorf("%s: %w", funcName, err)
 	// }
+
+	return nil
+}
+
+func (s *Storage) Close() error {
+	const funcName = "storage.pgsql.Close"
+
+	err := s.db.Close()
+	if err != nil {
+		return fmt.Errorf("%s: %w", funcName, err)
+	}
 
 	return nil
 }
