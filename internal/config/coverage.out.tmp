@@ -1,0 +1,9 @@
+mode: set
+gps-track-sys-api/internal/config/config.go:33.42,36.2 1 1
+gps-track-sys-api/internal/config/config.go:38.25,40.22 2 1
+gps-track-sys-api/internal/config/config.go:40.22,42.3 1 0
+gps-track-sys-api/internal/config/config.go:45.2,45.55 1 1
+gps-track-sys-api/internal/config/config.go:45.55,47.3 1 0
+gps-track-sys-api/internal/config/config.go:49.2,51.62 2 1
+gps-track-sys-api/internal/config/config.go:51.62,53.3 1 0
+gps-track-sys-api/internal/config/config.go:55.2,55.13 1 1

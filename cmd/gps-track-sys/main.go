@@ -68,7 +68,7 @@ func main() {
 
 	router.Get("/", httpserver.HelloWorld)
 	router.Get("/bye", httpserver.GoodbyeWorld)
-	router.Get("/add/device", httpserver.AddDevice)
+	router.Post("/add/device", httpserver.AddDevice)
 	router.Get("/get/device", httpserver.GetDevice)
 	router.Post("/add/coordinate", httpserver.AddCoordinate)
 	router.Get("/get/users", httpserver.GetUsers)
