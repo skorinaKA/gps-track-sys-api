@@ -12,17 +12,24 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-func main() {
+// Global metrics instance
+var metrics *Metrics
 
-	err := os.Setenv("CONFIG_PATH", "./config/local.yaml")
+func main() {
+	// Инициализируем метрики ДО инициализации конфигурации
+	metrics = NewMetrics()
+
+	err := os.Setenv("CONFIG_PATH", "../../config/local.yaml")
 	if err != nil {
 		log.Fatal("Can't set CONFIG_PATH")
-	} // Local config path
+	}
 
 	// Init config : cleanenv
 	cfg := config.MustLoad()
@@ -36,14 +43,6 @@ func main() {
 	logger.Info("Starting application", slog.String("env", cfg.Env))
 	logger.Debug("Debug messages enabled")
 
-	// Init storage : sqlite
-	//storage, err := sqlite.New(cfg.StoragePath)
-	//if err != nil {
-	//	logger.Error("Failed to init storage", sl.Err(err))
-	//	os.Exit(1)
-	//}
-	//_ = storage // kostyl
-
 	// Init storage: pgsql
 	storage, err := pgsql.New(cfg.PgSqlParams.FormatDSN())
 	if err != nil {
@@ -53,19 +52,23 @@ func main() {
 
 	logger.Info("Successfully connected to db with ", slog.String("dbConnectionParams", cfg.PgSqlParams.FormatDSN()))
 
-	httpserver.St = storage // Avoid NOT USED exception
+	httpserver.St = storage
 
 	// Init router : chi, chi render
 	router := chi.NewRouter()
 
 	// Middleware
-	router.Use(middleware.RequestID) // used for tracing
+	router.Use(middleware.RequestID)
 	router.Use(middleware.Logger)
 	router.Use(mwLogger.New(logger))
 	router.Use(middleware.RealIP)
-	router.Use(middleware.Recoverer) // handles panic
+	router.Use(middleware.Recoverer)
 	router.Use(middleware.URLFormat)
 
+	// Add Prometheus metrics middleware
+	router.Use(metrics.PrometheusMiddleware)
+
+	// Routes
 	router.Get("/", httpserver.HelloWorld)
 	router.Get("/bye", httpserver.GoodbyeWorld)
 	router.Post("/add/device", httpserver.AddDevice)
@@ -75,8 +78,17 @@ func main() {
 	router.Post("/add/user", httpserver.AddUser)
 	router.Post("/delete/user", httpserver.DeleteUser)
 	router.Post("/delete/device", httpserver.DeleteDevice)
-	// Run server
 
+	// Prometheus metrics endpoint
+	router.Handle("/metrics", promhttp.Handler())
+
+	// Health check endpoint
+	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status": "ok", "timestamp": "` + time.Now().Format(time.RFC3339) + `"}`))
+	})
+
+	// Run server
 	logger.Info("Starting server at ", slog.String("addr", cfg.Address))
 
 	srv := &http.Server{
@@ -92,5 +104,4 @@ func main() {
 	}
 
 	logger.Error("Server stopped unexpectedly")
-
 }
