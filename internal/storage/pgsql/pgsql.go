@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	// "path"
+
 	_ "github.com/lib/pq"
 )
 
@@ -78,7 +80,7 @@ func New(connectionStr string) (*Storage, error) {
 		return nil, fmt.Errorf("%s: %w", funcName, err)
 	}
 
-	fmt.Println("ALL OK")
+	// fmt.Println("ALL OK")
 
 	// TODO: add migrations here
 	// or not...
@@ -100,7 +102,7 @@ func New(connectionStr string) (*Storage, error) {
 	stmt1, err := db.Prepare(`
 	CREATE TABLE IF NOT EXISTS Users (
 		id SERIAL PRIMARY KEY,
-		login TEXT NOT NULL,
+		login TEXT NOT NULL UNIQUE,
 		password TEXT NOT NULL,
 		role_id INTEGER,
 		FOREIGN KEY (role_id) REFERENCES Roles(id),
@@ -162,6 +164,41 @@ func New(connectionStr string) (*Storage, error) {
 		return nil, fmt.Errorf("%s: %w", funcName, err)
 	}
 
+	stmt4, err := db.Prepare(`
+	INSERT INTO roles(
+	id, role)
+	VALUES (1, 'admin') ON CONFLICT DO NOTHING;`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt4.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	stmt5, err := db.Prepare(`
+	INSERT INTO roles(
+	id, role)
+	VALUES (2, 'user') ON CONFLICT DO NOTHING;`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt5.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
+	stmt6, err := db.Prepare(`
+	INSERT INTO public.users(id, login, password, role_id, email, name)
+	VALUES (1, 'admin', 'admin', 1, 'admin@admin.admin', 'Начальник') ON CONFLICT DO NOTHING;`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+	_, err = stmt6.Exec()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", funcName, err)
+	}
+
 	return &Storage{db: db}, nil
 }
 
@@ -205,7 +242,7 @@ func (s *Storage) GetDevice(name *[]Device) error {
 		}
 		// fmt.Println(d.Id, d.Name, d.Description)
 
-		rows, err := s.db.Query("SELECT * FROM positiondata WHERE device_id=$1 ORDER BY id DESC LIMIT 5", d.Id)
+		rows, err := s.db.Query("SELECT * FROM positiondata WHERE device_id=$1 ORDER BY id DESC LIMIT 50", d.Id)
 		if err != nil {
 			return fmt.Errorf("%s: %w", funcName, err)
 		}

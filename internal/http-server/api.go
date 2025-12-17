@@ -58,7 +58,7 @@ func GetDevice(w http.ResponseWriter, r *http.Request) {
 	var b bytes.Buffer
 	var t []pgsql.Device
 	err := St.GetDevice(&t)
-	fmt.Println(t)
+	// fmt.Println(t)
 	if err != nil {
 		Lg.Error(err.Error())
 		w.WriteHeader(400)
@@ -79,7 +79,7 @@ func GetDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func AddCoordinate(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("TESTING")
+	// fmt.Println("TESTING")
 	var t pgsql.Coordinates
 	var q pgsql.RequestCoordinates
 	log.Println(r.Body)
@@ -107,7 +107,7 @@ func GetUsers(w http.ResponseWriter, r *http.Request) {
 	var b bytes.Buffer
 	var t []pgsql.User
 	err := St.GetUsers(&t)
-	fmt.Println(t)
+	// fmt.Println(t)
 	if err != nil {
 		Lg.Error(err.Error())
 		w.WriteHeader(400)
@@ -137,7 +137,7 @@ func AddUser(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Println(t.Login)
 	log.Println(t.Name)
-	fmt.Println(time.Now().String())
+	// fmt.Println(time.Now().String())
 	w.WriteHeader(200)
 	w.Write([]byte("Add new user: " + t.Login))
 	Get = time.Now().String()

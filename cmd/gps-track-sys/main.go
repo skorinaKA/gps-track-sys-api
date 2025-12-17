@@ -44,6 +44,7 @@ func main() {
 	logger.Debug("Debug messages enabled")
 
 	// Init storage: pgsql
+	fmt.Println(cfg.PgSqlParams)
 	storage, err := pgsql.New(cfg.PgSqlParams.FormatDSN())
 	if err != nil {
 		logger.Error("Failed to init storage", sl.Err(err))

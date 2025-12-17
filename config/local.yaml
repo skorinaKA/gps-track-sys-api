@@ -2,9 +2,9 @@ env: "local" # local, dev, prod
 storage_path: "./storage/storage.db" # path to sqlite db file
 pgsql_params:
   user: "postgres"
-  password: "postgres"
-  host: "localhost"
-  port: "5432"
+  password: "user"
+  # host: "postgres"
+  # port: "5452"
   database: "mydb"
 http_sever:
   address: "localhost:8088"
